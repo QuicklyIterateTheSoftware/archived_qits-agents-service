@@ -75,11 +75,11 @@
         <!-- The consumer pacts against qits-idp-service and qits-projects-service (test scope): the
              shared golden-master reader and what each provider answers in each provider state. -->
         <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
-        <qits.idp-golden-masters.version>2026.1209.123506</qits.idp-golden-masters.version>
+        <qits.idp-golden-masters.version>2026.1211.202737</qits.idp-golden-masters.version>
         <qits.projects-golden-masters.version>2026.1209.200940</qits.projects-golden-masters.version>
         <!-- qits-system's lease doors, as the AGENT tenant asks them (runtime/SystemLeasesClient,
              qits-2519): the states `a queued agent lease` and `a running agent lease`. -->
-        <qits.system-golden-masters.version>2026.1210.232024</qits.system-golden-masters.version>
+        <qits.system-golden-masters.version>2026.1211.114629</qits.system-golden-masters.version>
         <!-- The agent image pin (qits-2519): AgentImage.VERSION is the `qits/agent` tag that
              runtime/AgentSpecs puts in every AGENT lease. ONE PROPERTY REFERENCE, so qits-
              maintenance's bump train can move it; pinned here by hand once (a first adoption gets no
