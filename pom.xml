@@ -26,7 +26,7 @@
          one. -->
     <groupId>eu.wohlben.qits</groupId>
     <artifactId>qits-agents</artifactId>
-    <version>2026.1213.213242</version>
+    <version>2026.1213.224927</version>
     <packaging>pom</packaging>
     <name>qits-agents</name>
 
