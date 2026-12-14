@@ -4,9 +4,16 @@ import eu.wohlben.qits.agents.runtime.SystemLeasesApi.Lease;
 import eu.wohlben.qits.agents.runtime.SystemLeasesApi.LeaseSpec;
 import eu.wohlben.qits.agents.runtime.SystemLeasesClient.LeaseRefused;
 import eu.wohlben.qits.agents.service.entity.ProjectAgent;
+import eu.wohlben.qits.agents.service.entity.ReportedState;
 import eu.wohlben.qits.agentsdaemon.protocol.AgentImage;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 /**
@@ -36,6 +43,22 @@ import org.jboss.logging.Logger;
  * qits/agent} tag: when the lease already runs a newer one, {@link #roll} sends nothing and answers
  * {@code false} ({@link #newerAgentTag}). The consequence: after a deliberate rollback of this
  * service, live leases keep the newer image until they are leased again.
+ *
+ * <p><b>A new image waits for a quiet moment</b> (qits-3932) — qits-projects' desk {@code roll()}:
+ * a spec whose <em>only</em> difference is the image (a pin bump of {@code
+ * qits-agents-daemon-protocol} after a release) is unrequested, and recreating the container
+ * would kill the agent mid-turn along with every subagent it runs. So it rolls only once the agent
+ * is {@link #quiet}: its last report is not BUSY (the daemon reports a waiting session as BUSY too)
+ * and no report arrived within {@code qits.agents.runtime.roll-quiet-window} (30 min). Every other
+ * change — a rotated token, new limits or user from this service's settings, with or without a new
+ * image beside it — was asked for, and rolls at once as before. Restarts, new generations and
+ * moves never come through here: the daemon and {@link AgentMigrations} carry those.
+ *
+ * <p>Why 30 minutes, the desk's window, rather than a shorter one: the report is precise about the
+ * agent's own turn (UserPromptSubmit is BUSY, Stop is IDLE) but blind to background subagents. A
+ * session that dispatched one and ended its turn reports IDLE while the subagent works on, so a
+ * short window would still kill it. The window is what covers that; a window of zero or less is
+ * never quiet, and the image then waits for the agent's next lease.
  */
 @ApplicationScoped
 public class AgentSpecRoll {
@@ -45,6 +68,24 @@ public class AgentSpecRoll {
   @Inject AgentSpecs specs;
 
   @Inject SystemLeasesClient system;
+
+  @ConfigProperty(name = "qits.agents.runtime.roll-quiet-window", defaultValue = "PT30M")
+  Duration quietWindow;
+
+  /** A suite's window, without restarting the application; null reads the config. */
+  private volatile Duration quietWindowOverride;
+
+  /** The spec hash each lease was last logged as waiting for, so a wait is logged once, not per pass. */
+  private final Map<UUID, String> waitLogged = new ConcurrentHashMap<>();
+
+  public void quietWindowOverride(Duration window) {
+    this.quietWindowOverride = window;
+  }
+
+  private Duration quietWindow() {
+    Duration override = quietWindowOverride;
+    return override != null ? override : quietWindow;
+  }
 
   /** Replaces {@code lease}'s spec when it is not the agent's current one; true when it landed. */
   public boolean roll(ProjectAgent agent, Lease lease) {
@@ -76,6 +117,15 @@ public class AgentSpecRoll {
           lease.id(), agent.projectSlug, agent.name, leaseTag, ownTag);
       return false;
     }
+    if (imageOnly(spec, lease) && !quiet(agent, Instant.now())) {
+      if (!hash.equals(waitLogged.put(lease.id(), hash))) {
+        LOG.infof(
+            "AGENT lease %s of agent %s/%s has a new image %s and the agent is in use; it rolls once it is quiet",
+            lease.id(), agent.projectSlug, agent.name, spec.image());
+      }
+      return false;
+    }
+    waitLogged.remove(lease.id());
     try {
       system.replaceSpec(lease.id(), spec);
     } catch (LeaseRefused refused) {
@@ -88,6 +138,34 @@ public class AgentSpecRoll {
         "Rolled AGENT lease %s of agent %s/%s onto spec %s (was %s, image %s)",
         lease.id(), agent.projectSlug, agent.name, hash, lease.specHash(), spec.image());
     return true;
+  }
+
+  /**
+   * True when the image is the only thing {@code spec} changes about {@code lease}: the lease names
+   * an image, another one, and {@code spec} with the lease's image hashes to the lease's own hash.
+   */
+  static boolean imageOnly(LeaseSpec spec, Lease lease) {
+    if (lease.image() == null || lease.image().equals(spec.image())) {
+      return false;
+    }
+    LeaseSpec onLeaseImage = new LeaseSpec(lease.image(), spec.env(), spec.user(), spec.limits());
+    return AgentSpecs.hash(onLeaseImage).equals(lease.specHash());
+  }
+
+  /**
+   * Nothing is running in the agent: its last report is not BUSY (a turn, or a session waiting on
+   * a question — the daemon reports both BUSY) and none arrived within the quiet window. An agent
+   * that never reported has nothing to interrupt. A window of zero or less is never quiet.
+   */
+  boolean quiet(ProjectAgent agent, Instant now) {
+    Duration window = quietWindow();
+    if (window == null || window.isZero() || window.isNegative()) {
+      return false;
+    }
+    if (agent.reportedState == ReportedState.BUSY) {
+      return false;
+    }
+    return agent.reportedAt == null || !agent.reportedAt.isAfter(now.minus(window));
   }
 
   /**

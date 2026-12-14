@@ -161,6 +161,10 @@ and writes rows only through `control/Agents`, never moves a generation and neve
   `PUT …/leases/{id}/spec`; the container restarts on the same volume and the daemon resumes the same
   generation. qits-system hashes the spec it is sent exactly as `AgentSpecs.hash` does (sha256 of
   the canonical JSON); its answers redact env values, so the hash is how a rotated token is seen.
+  A new image alone (a `qits-agents-daemon-protocol` bump) waits for a quiet moment (qits-3932):
+  the agent's last report is not BUSY and none came within `qits.agents.runtime.roll-quiet-window`
+  (30 min; zero or less is never quiet). The window covers background subagents, which the reports
+  do not see. Any other change (a rotated token, new limits) rolls at once.
 - **`AgentLeaseSweep`**: every `qits.agents.runtime.sweep-interval` (30 s) and at once after every
   committed `ProjectAgentChanged` (a CDI event fired beside the bus publish in `Agents.changed`): the
   RUNNING rows applied or observed and rolled, the RETIRED rows holding a lease ended. Idempotent.

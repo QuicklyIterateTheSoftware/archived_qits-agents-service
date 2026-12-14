@@ -143,6 +143,15 @@ public class Fixtures {
     agent.reportedAt = Instant.parse("2026-11-20T09:00:00Z");
   }
 
+  /** The runtime's last report on the agent, made at {@code at}. */
+  @Transactional
+  public void reportedAt(UUID agentId, ReportedState state, Instant at) {
+    ProjectAgent agent = ProjectAgent.findById(agentId);
+    agent.reportedState = state;
+    agent.reportedGeneration = agent.generation;
+    agent.reportedAt = at;
+  }
+
   /** The plugins the agent's declaration says it runs without. */
   @Transactional
   public void disablePlugins(UUID agentId, String... plugins) {

@@ -6,14 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import eu.wohlben.qits.agents.runtime.SystemLeasesApi.Lease;
 import eu.wohlben.qits.agents.runtime.SystemLeasesApi.LeaseSpec;
+import eu.wohlben.qits.agents.service.entity.ReportedState;
 import eu.wohlben.qits.agents.service.support.FakeSystem;
 import eu.wohlben.qits.agents.service.support.FakeTrustAnchors;
 import eu.wohlben.qits.agents.service.support.Fixtures;
 import eu.wohlben.qits.agentsdaemon.protocol.AgentImage;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -45,6 +49,12 @@ class AgentSpecRollTest {
     system = Fixtures.system(new FakeSystem());
     anchors = Fixtures.trustAnchors(new FakeTrustAnchors());
     fixtures.agent(DEVELOPER, "developer", 1);
+    roll.quietWindowOverride(null);
+  }
+
+  @AfterEach
+  void restore() {
+    roll.quietWindowOverride(null);
   }
 
   /** A RUNNING lease the row names, running {@code spec}. */
@@ -245,5 +255,74 @@ class AgentSpecRollTest {
         "pem-v1",
         fixtures.read(DEVELOPER).trustAnchors,
         "the row still holds the bundle the lease was created with");
+  }
+
+  // --- a new image waits for a quiet moment (qits-3932) ---------------------------------------
+
+  /**
+   * qits-projects' {@code TestASpecRollWaitsForAQuietMoment} for an agent: a new image alone rolls
+   * only once nothing runs — not while a turn runs, not while the agent reported within the quiet
+   * window — and then it rolls.
+   */
+  @Test
+  void aNewImageWaitsForAQuietMoment() {
+    Lease lease = running(taggedAt("2026.1101.1"));
+
+    fixtures.reportedAt(DEVELOPER, ReportedState.BUSY, Instant.now().minus(Duration.ofHours(2)));
+    assertFalse(roll.roll(fixtures.read(DEVELOPER), lease), "a turn runs: not rolled");
+    assertEquals(List.of(), system.writes());
+
+    fixtures.reportedAt(DEVELOPER, ReportedState.IDLE, Instant.now());
+    assertFalse(roll.roll(fixtures.read(DEVELOPER), lease), "idle, but used just now: not rolled");
+    assertEquals(List.of(), system.writes());
+
+    roll.quietWindowOverride(Duration.ofMillis(1));
+    fixtures.reportedAt(DEVELOPER, ReportedState.BUSY, Instant.now().minus(Duration.ofMinutes(1)));
+    assertFalse(
+        roll.roll(fixtures.read(DEVELOPER), lease), "busy, however long ago it said so: not rolled");
+    assertEquals(List.of(), system.writes());
+
+    roll.quietWindowOverride(Duration.ZERO);
+    fixtures.reportedAt(DEVELOPER, ReportedState.IDLE, Instant.now().minus(Duration.ofHours(2)));
+    assertFalse(roll.roll(fixtures.read(DEVELOPER), lease), "a window of zero: never quiet");
+    assertEquals(List.of(), system.writes());
+
+    roll.quietWindowOverride(null);
+    assertTrue(roll.roll(fixtures.read(DEVELOPER), lease), "idle past the window: rolled");
+    assertEquals(1, system.writes("roll").size());
+    assertTrue(system.writes("roll").getFirst().spec().image().endsWith(":" + AgentImage.VERSION));
+  }
+
+  @Test
+  void aQuietAgentRollsOntoANewImage() {
+    Lease lease = running(taggedAt("2026.1101.1"));
+    fixtures.reportedAt(DEVELOPER, ReportedState.IDLE, Instant.now().minus(Duration.ofMinutes(31)));
+
+    assertTrue(roll.roll(fixtures.read(DEVELOPER), lease));
+    assertEquals(1, system.writes("roll").size());
+  }
+
+  /** A requested change — a rotated token here — rolls at once, busy or not. */
+  @Test
+  void aRequestedChangeStillRollsWhileTheAgentIsBusy() {
+    Lease lease = running(specs.compose(fixtures.read(DEVELOPER)));
+    fixtures.reportedAt(DEVELOPER, ReportedState.BUSY, Instant.now());
+    fixtures.token(DEVELOPER, "qits_tok_rotated");
+
+    assertTrue(roll.roll(fixtures.read(DEVELOPER), lease));
+    assertEquals(1, system.writes("roll").size());
+  }
+
+  /** A new image beside a requested change does not hold the requested one back. */
+  @Test
+  void aNewImageWithARequestedChangeRollsWhileTheAgentIsBusy() {
+    Lease lease = running(taggedAt("2026.1101.1"));
+    fixtures.reportedAt(DEVELOPER, ReportedState.BUSY, Instant.now());
+    fixtures.token(DEVELOPER, "qits_tok_rotated");
+
+    assertTrue(roll.roll(fixtures.read(DEVELOPER), lease));
+    FakeSystem.Call put = system.writes("roll").getFirst();
+    assertTrue(put.spec().image().endsWith(":" + AgentImage.VERSION));
+    assertEquals("qits_tok_rotated", put.spec().env().get("QITS_TOKEN"));
   }
 }
