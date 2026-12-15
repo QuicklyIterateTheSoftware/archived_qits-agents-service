@@ -75,7 +75,7 @@
         <!-- The consumer pacts against qits-idp-service and qits-projects-service (test scope): the
              shared golden-master reader and what each provider answers in each provider state. -->
         <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
-        <qits.idp-golden-masters.version>2026.1211.202737</qits.idp-golden-masters.version>
+        <qits.idp-golden-masters.version>2026.1215.110042</qits.idp-golden-masters.version>
         <qits.projects-golden-masters.version>2026.1209.200940</qits.projects-golden-masters.version>
         <!-- qits-system's lease doors, as the AGENT tenant asks them (runtime/SystemLeasesClient,
              qits-2519): the states `a queued agent lease` and `a running agent lease`. -->
@@ -84,7 +84,7 @@
              runtime/AgentSpecs puts in every AGENT lease. ONE PROPERTY REFERENCE, so qits-
              maintenance's bump train can move it; pinned here by hand once (a first adoption gets no
              bump), the train's afterwards. -->
-        <qits.agents-daemon-protocol.version>2026.1214.221734</qits.agents-daemon-protocol.version>
+        <qits.agents-daemon-protocol.version>2026.1215.21408</qits.agents-daemon-protocol.version>
         <qits.maven.repository.url>https://registry.qits.wohlben.eu/artifacts/maven/maven</qits.maven.repository.url>
         <!-- Real PostgreSQL binaries as a maven dependency, spawned by the suite: a clone tests
              green with NO DOCKER, so no Testcontainers and no dev services. -->
