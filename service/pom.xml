@@ -169,7 +169,7 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <!-- The consumer pacts against qits-idp-service and qits-projects-service
+            <!-- The consumer pacts against qits-idp-service and qits-projects-goservice
                  (contracts/consumer/). -->
             <groupId>${project.groupId}</groupId>
             <artifactId>qits-pact-consumer</artifactId>
@@ -187,7 +187,7 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>qits-projects-golden-masters</artifactId>
+            <artifactId>qits-projects-goservice-golden-masters</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

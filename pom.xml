@@ -72,11 +72,11 @@
              publishes as @userflows/qits-agents. -->
         <qits.userflows.version>2026.1106.205</qits.userflows.version>
         <qits.service-mock.version>2026.1130.221817</qits.service-mock.version>
-        <!-- The consumer pacts against qits-idp-service and qits-projects-service (test scope): the
+        <!-- The consumer pacts against qits-idp-service and qits-projects-goservice (test scope): the
              shared golden-master reader and what each provider answers in each provider state. -->
         <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
         <qits.idp-golden-masters.version>2026.1215.110042</qits.idp-golden-masters.version>
-        <qits.projects-golden-masters.version>2026.1209.200940</qits.projects-golden-masters.version>
+        <qits.projects-goservice-golden-masters.version>2026.1216.163203</qits.projects-goservice-golden-masters.version>
         <!-- qits-system's lease doors, as the AGENT tenant asks them (runtime/SystemLeasesClient,
              qits-2519): the states `a queued agent lease` and `a running agent lease`. -->
         <qits.system-golden-masters.version>2026.1211.114629</qits.system-golden-masters.version>
@@ -148,8 +148,8 @@
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>
-                <artifactId>qits-projects-golden-masters</artifactId>
-                <version>${qits.projects-golden-masters.version}</version>
+                <artifactId>qits-projects-goservice-golden-masters</artifactId>
+                <version>${qits.projects-goservice-golden-masters.version}</version>
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>

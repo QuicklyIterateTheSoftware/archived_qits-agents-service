@@ -18,21 +18,21 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * <b>What this service asks qits-projects-service, and why</b>: the roster reconcile's project list,
+ * <b>What this service asks qits-projects-goservice, and why</b>: the roster reconcile's project list,
  * {@code listProjects} — {@code GET /projects/api/projects}, the door {@code qits projects list}
  * reads — answered {@code {entries: [{project: {id, slug, …}}]}} in qits-projects' state {@value
  * #STATE}. The reconcile reads only each project's {@code id} and {@code slug}. Driven through the
  * real {@link ProjectsDirectory} over the real generated {@link ProjectsApi} client, against a pact
  * mock server.
  *
- * <p>The pact is {@code pacts/qits-agents-service_qits-projects-service.json}; {@code
+ * <p>The pact is {@code pacts/qits-agents-service_qits-projects-goservice.json}; {@code
  * -Dgolden.update=true} rewrites it. {@code @QuarkusTest} because the reactive REST client is built
  * only inside a running application.
  */
 @QuarkusTest
 class ProjectsPactTest {
 
-  static final GoldenMasters PROJECTS = GoldenMasters.of("qits-projects-service", "qits-projects");
+  static final GoldenMasters PROJECTS = GoldenMasters.of("qits-projects-goservice", "qits-projects");
 
   static final String STATE = "a project exists";
 

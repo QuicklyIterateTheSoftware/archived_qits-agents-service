@@ -18,7 +18,7 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
  *
  * <p>The address is {@code qits.agents.projects.url} (scheme, host and port, no path); qits-projects
  * serves its own {@code /projects/api} segment. The pact is {@code
- * pacts/qits-agents-service_qits-projects-service.json} ({@code ProjectsPactTest}).
+ * pacts/qits-agents-service_qits-projects-goservice.json} ({@code ProjectsPactTest}).
  */
 @Path("/projects/api")
 @RegisterRestClient(configKey = "qits-projects")
