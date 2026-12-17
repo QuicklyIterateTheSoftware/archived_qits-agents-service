@@ -334,7 +334,7 @@ changed definition needs a code change and no re-collection. Its writers (`contr
 | `eval-assignments` | `EntityAssigned` (projects) | `eval_item.agent_taken_at` when the assignee is a roster agent (name or token subject) |
 | `eval-blocks` | `EntityBlockChanged` (projects) | `eval_block` per `blocked=true` |
 | `eval-requests` | `ReleaseRequestStateChanged` (projects) | `eval_request` (branches, last state), `eval_request_state` (first entry per state) |
-| `eval-builds` | `BuildStatusChanged` (qits-ci) | `eval_run` (first event, terminal event and status, request) |
+| `eval-steps` | `ReleaseRequestStepChanged` (qits-release) | `eval_step` (first event, final event and state, request, build attempt: worktree and generation) |
 | `eval-placements` | `AgentPlaced` (workspaces) | `eval_item.workspace_taken_at` |
 | `eval-activity` | `AgentActivityChanged` (workspaces) | `eval_activity`, model WORKSPACE |
 | `eval-exits` | `AgentHarnessExited` (workspaces) | `eval_exit` when `stoppedBy` is SELF or KILLED |
@@ -351,7 +351,11 @@ replayed like the rest; its usage arrives through `POST …/usage` into `eval_us
 placed, PROJECT_AGENT's when assigned to a roster agent, at or after `since`; both is BOTH,
 listed as `doubleWorked` and left out of both models. A request is an item's by a branch
 `ticket/<qid>` or `epic/<qid>` (or that plus `-<name>`); a terminal CI run of the request gives each
-attributed item `1/n` of the run and its seconds, `n` being all its branches. Nothing after `until`
+attributed item `1/n` of the run and its seconds, `n` being all its branches. A CI run is one
+qits-release build attempt: the request's steps on one worktree at one generation, from its first
+event to its last step's end, green when every step SUCCEEDED or was SKIPPED (an attempt that only
+skipped is none; qits-4063). `eval_run` keeps the qits-ci runs recorded before qits-ci was retired,
+and the report counts them too; `eval-builds`, their consumption, is gone. Nothing after `until`
 counts. A project agent is idle only while it holds an open claim. Percentiles are nearest-rank,
 null without data; per-verified figures are null with nothing verified; the project agent's
 overhead (usage with no item) counts in its `tokensPerVerified`.

@@ -7,13 +7,13 @@ import eu.wohlben.qits.agents.service.events.AgentHarnessExited;
 import eu.wohlben.qits.agents.service.events.AgentPlaced;
 import eu.wohlben.qits.agents.service.events.AgentUsageRecorded;
 import eu.wohlben.qits.agents.service.events.AgentWaitClosed;
-import eu.wohlben.qits.agents.service.events.BuildStatusChanged;
 import eu.wohlben.qits.agents.service.events.EntityAssigned;
 import eu.wohlben.qits.agents.service.events.EntityBlockChanged;
 import eu.wohlben.qits.agents.service.events.EntityTransitioned;
 import eu.wohlben.qits.agents.service.events.ProjectAgentChanged;
 import eu.wohlben.qits.agents.service.events.ProjectAgentWaitClosed;
 import eu.wohlben.qits.agents.service.events.ReleaseRequestStateChanged;
+import eu.wohlben.qits.agents.service.events.ReleaseRequestStepChanged;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -57,9 +57,9 @@ public class EvaluationLedger {
   /** The archetypes an evaluation counts. */
   static final Set<String> EVALUATED = Set.of("EPIC", "TICKET");
 
-  /** The words a CI run ends on. */
-  public static final Set<String> TERMINAL =
-      Set.of("SUCCESS", "FAILED", "CANCELLED", "CONFIG_ERROR", "TIMED_OUT");
+  /** The states of a release step run that has not ended; every other state is final. */
+  public static final Set<String> STEP_ACTIVE =
+      Set.of("QUEUED", "LEASED", "STARTING", "RUNNING", "ENDING");
 
   /** The harness stops that count as a session exit: the agent's own, or a kill. */
   static final Set<String> EXITS = Set.of("SELF", "KILLED");
@@ -268,36 +268,45 @@ public class EvaluationLedger {
         at);
   }
 
-  // --- qits-ci ---------------------------------------------------------------------------------
+  // --- qits-release ----------------------------------------------------------------------------
 
   /**
-   * A CI run's status moved: the first event seen for the run, and its terminal one. A run
-   * terminated twice (a retry of the same run) keeps the later end.
+   * A release step run's state moved (qits-4063): the first event seen for the step, and its final
+   * one. A step that ends twice (a rerun of the same step run) keeps the later end. The step's
+   * build attempt, its worktree at one generation, is its {@code run_key}.
    */
   @Transactional(Transactional.TxType.REQUIRES_NEW)
-  public void buildStatusChanged(BuildStatusChanged event, Instant occurredAt) {
-    Instant at = micros(first(event.occurredAt(), occurredAt));
-    String runId = blankToNull(event.runId());
-    if (before(at) || runId == null) {
+  public void stepChanged(ReleaseRequestStepChanged event, Instant occurredAt) {
+    Instant at = micros(first(event.changedAt(), occurredAt));
+    if (before(at) || event.stepRunId() == null || event.state() == null) {
       return;
     }
-    boolean terminal = TERMINAL.contains(event.status());
-    sql("insert into {h-schema}eval_run (run_id, project_id, request_id, first_at, terminal_at,"
-            + " terminal_status) values (?1, ?2, ?3, ?4, ?5, ?6)"
-            + " on conflict (run_id) do update set"
-            + " project_id = coalesce(eval_run.project_id, excluded.project_id),"
-            + " request_id = coalesce(eval_run.request_id, excluded.request_id),"
-            + " first_at = least(eval_run.first_at, excluded.first_at),"
+    boolean terminal = !STEP_ACTIVE.contains(event.state());
+    sql("insert into {h-schema}eval_step (step_run_id, project_id, request_id, run_key, first_at,"
+            + " terminal_at, terminal_status) values (?1, ?2, ?3, ?4, ?5, ?6, ?7)"
+            + " on conflict (step_run_id) do update set"
+            + " project_id = coalesce(eval_step.project_id, excluded.project_id),"
+            + " request_id = coalesce(eval_step.request_id, excluded.request_id),"
+            + " first_at = least(eval_step.first_at, excluded.first_at),"
             + " terminal_status = case when excluded.terminal_at is not null"
-            + "   and (eval_run.terminal_at is null or excluded.terminal_at >= eval_run.terminal_at)"
-            + "   then excluded.terminal_status else eval_run.terminal_status end,"
-            + " terminal_at = greatest(eval_run.terminal_at, excluded.terminal_at)",
-        runId,
+            + "   and (eval_step.terminal_at is null or excluded.terminal_at >= eval_step.terminal_at)"
+            + "   then excluded.terminal_status else eval_step.terminal_status end,"
+            + " terminal_at = greatest(eval_step.terminal_at, excluded.terminal_at)",
+        event.stepRunId(),
         nullable(projects.resolve(event.projectId())),
         nullable(blankToNull(event.releaseRequestId())),
+        runKey(event),
         at,
         nullable(terminal ? at : null),
-        nullable(terminal ? event.status() : null));
+        nullable(terminal ? event.state() : null));
+  }
+
+  /** The step's build attempt: its worktree at its generation, else the step alone. */
+  static String runKey(ReleaseRequestStepChanged event) {
+    if (event.worktreeId() != null && event.generation() != null) {
+      return event.worktreeId() + "/" + event.generation();
+    }
+    return "step/" + event.stepRunId();
   }
 
   // --- qits-workspaces -------------------------------------------------------------------------

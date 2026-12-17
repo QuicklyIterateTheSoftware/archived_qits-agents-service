@@ -559,6 +559,62 @@
       ]
     },
     {
+      "entity" : "eu.wohlben.qits.agents.service.entity.EvalStep",
+      "table" : "eval_step",
+      "marking" : "technical",
+      "reason" : "Evaluation ledger (qits-2521): a raw fact the evaluation door derives its figures from; never served as a row.",
+      "projectionOf" : null,
+      "knownGap" : null,
+      "dtos" : [
+        {
+          "type" : "eu.wohlben.qits.agents.service.api.EvaluationWire$EvaluationDto",
+          "kind" : "via",
+          "via" : "eu.wohlben.qits.agents.service.control.Evaluation$Report",
+          "site" : "EvaluationDto.of(Report)"
+        },
+        {
+          "type" : "eu.wohlben.qits.agents.service.control.Evaluation$ItemFigures",
+          "kind" : "via",
+          "via" : "eu.wohlben.qits.agents.service.control.Evaluation$Report",
+          "site" : "Report.items()"
+        },
+        {
+          "type" : "eu.wohlben.qits.agents.service.control.Evaluation$Ledger",
+          "kind" : "assembler",
+          "via" : null,
+          "site" : "Evaluation.report(Project, Instant, Instant)"
+        },
+        {
+          "type" : "eu.wohlben.qits.agents.service.control.Evaluation$ModelFigures",
+          "kind" : "via",
+          "via" : "eu.wohlben.qits.agents.service.control.Evaluation$Ledger",
+          "site" : "Evaluation.figures(String, List, Set, Ledger, Instant, Instant, Instant, double)"
+        },
+        {
+          "type" : "eu.wohlben.qits.agents.service.control.Evaluation$PerVerified",
+          "kind" : "via",
+          "via" : "eu.wohlben.qits.agents.service.control.Evaluation$Ledger",
+          "site" : "Evaluation.figures(String, List, Set, Ledger, Instant, Instant, Instant, double)"
+        },
+        {
+          "type" : "eu.wohlben.qits.agents.service.control.Evaluation$Report",
+          "kind" : "assembler",
+          "via" : null,
+          "site" : "Evaluation.report(Project, Instant, Instant)"
+        }
+      ],
+      "operations" : [
+        {
+          "operationId" : "getEvaluation",
+          "method" : "GET",
+          "path" : "/projects/{project}/evaluation",
+          "dto" : "eu.wohlben.qits.agents.service.api.EvaluationWire$EvaluationDto",
+          "kind" : "schema",
+          "cardinality" : "single"
+        }
+      ]
+    },
+    {
       "entity" : "eu.wohlben.qits.agents.service.entity.EvalTransition",
       "table" : "eval_transition",
       "marking" : "technical",

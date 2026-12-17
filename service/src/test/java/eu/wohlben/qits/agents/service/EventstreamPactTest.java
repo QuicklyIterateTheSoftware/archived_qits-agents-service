@@ -7,7 +7,7 @@ import eu.wohlben.qits.agents.service.bus.CommentListener;
 import eu.wohlben.qits.agents.service.bus.EvalActivityListener;
 import eu.wohlben.qits.agents.service.bus.EvalAssignmentsListener;
 import eu.wohlben.qits.agents.service.bus.EvalBlocksListener;
-import eu.wohlben.qits.agents.service.bus.EvalBuildsListener;
+import eu.wohlben.qits.agents.service.bus.EvalStepsListener;
 import eu.wohlben.qits.agents.service.bus.EvalExitsListener;
 import eu.wohlben.qits.agents.service.bus.EvalPlacementsListener;
 import eu.wohlben.qits.agents.service.bus.EvalProjectAgentsListener;
@@ -52,7 +52,7 @@ class EventstreamPactTest {
               new EvalAssignmentsListener(),
               new EvalBlocksListener(),
               new EvalRequestsListener(),
-              new EvalBuildsListener(),
+              new EvalStepsListener(),
               new EvalPlacementsListener(),
               new EvalActivityListener(),
               new EvalExitsListener(),

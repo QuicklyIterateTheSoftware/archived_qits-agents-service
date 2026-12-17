@@ -805,78 +805,6 @@
           "qits-trigger": {
             "app": "qits-agents-service",
             "kind": "schedule",
-            "schedule": "CatchupSweeper.catchUp(eval-builds)"
-          },
-          "qits-via": {
-            "artifact": "eu.wohlben.qits:qits-eventstream",
-            "repository": "qits-eventstream-javalib",
-            "version": "2026.1216.94118"
-          }
-        }
-      },
-      "description": "CatchupSweeper.catchUp(eval-builds): listEvents (one name)",
-      "key": "61bf949d",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "no events"
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "path": "/events/api/events",
-        "query": {
-          "limit": [
-            "200"
-          ],
-          "name": [
-            "BuildStatusChanged"
-          ],
-          "order": [
-            "stored"
-          ]
-        }
-      },
-      "response": {
-        "body": {
-          "content": {
-            "events": []
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-events-service",
-            "operationId": "listEvents"
-          },
-          "qits-trigger": {
-            "app": "qits-agents-service",
-            "kind": "schedule",
             "schedule": "CatchupSweeper.catchUp(eval-exits)"
           },
           "qits-via": {
@@ -1119,6 +1047,78 @@
           ],
           "name": [
             "ReleaseRequestStateChanged"
+          ],
+          "order": [
+            "stored"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "events": []
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-events-service",
+            "operationId": "listEvents"
+          },
+          "qits-trigger": {
+            "app": "qits-agents-service",
+            "kind": "schedule",
+            "schedule": "CatchupSweeper.catchUp(eval-steps)"
+          },
+          "qits-via": {
+            "artifact": "eu.wohlben.qits:qits-eventstream",
+            "repository": "qits-eventstream-javalib",
+            "version": "2026.1216.94118"
+          }
+        }
+      },
+      "description": "CatchupSweeper.catchUp(eval-steps): listEvents (one name)",
+      "key": "8f869adb",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "no events"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/events/api/events",
+        "query": {
+          "limit": [
+            "200"
+          ],
+          "name": [
+            "ReleaseRequestStepChanged"
           ],
           "order": [
             "stored"

@@ -12,7 +12,9 @@ import java.util.UUID;
 
 /**
  * A CI run ({@code eval_run}), from qits-ci's {@code BuildStatusChanged}: the first event seen for
- * it, its terminal one, and the release request it ran for.
+ * it, its terminal one, and the release request it ran for. No longer written: qits-ci is retired
+ * (qits-4063), and the runs since are qits-release build attempts, read from {@link EvalStep}. The
+ * rows recorded before stay, so a window that reaches back still counts them.
  *
  * <p><b>Technical, uncaused.</b> A raw fact of the evaluation ledger (V4, epic qits-2521): no door
  * serves the row; {@code GET /projects/{project}/evaluation} serves only figures derived from it.

@@ -13,6 +13,7 @@ import eu.wohlben.qits.agents.service.entity.EvalItem;
 import eu.wohlben.qits.agents.service.entity.EvalRequest;
 import eu.wohlben.qits.agents.service.entity.EvalRequestState;
 import eu.wohlben.qits.agents.service.entity.EvalRun;
+import eu.wohlben.qits.agents.service.entity.EvalStep;
 import eu.wohlben.qits.agents.service.entity.EvalTransition;
 import eu.wohlben.qits.agents.service.entity.EvalUsage;
 import eu.wohlben.qits.agents.service.entity.EvalUsageMessage;
@@ -70,6 +71,7 @@ public class Fixtures {
     EvalRequest.deleteAll();
     EvalRequestState.deleteAll();
     EvalRun.deleteAll();
+    EvalStep.deleteAll();
     EvalActivity.deleteAll();
     EvalExit.deleteAll();
     EvalWait.deleteAll();

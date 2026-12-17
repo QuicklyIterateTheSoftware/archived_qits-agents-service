@@ -217,7 +217,9 @@ public class ProviderStates {
         LedgerRows.transition("qits-201", "VERIFIED", t.plusSeconds(5 * 3600)),
         LedgerRows.request("rr-201", "FINALIZED", t.plusSeconds(6 * 3600), "ticket/qits-201"),
         LedgerRows.requestState("rr-201", "FINALIZED", t.plusSeconds(6 * 3600)),
-        LedgerRows.run("run-201", "rr-201", t.plusSeconds(2 * 3600), t.plusSeconds(2 * 3600 + 1800), "SUCCESS"),
+        // qits-4063: one qits-release build attempt, two steps, read as the one CI run.
+        LedgerRows.step(201, "rr-201", "9201/1", t.plusSeconds(2 * 3600), t.plusSeconds(2 * 3600 + 600), "SUCCEEDED"),
+        LedgerRows.step(202, "rr-201", "9201/1", t.plusSeconds(2 * 3600 + 60), t.plusSeconds(2 * 3600 + 1800), "SUCCEEDED"),
         LedgerRows.usage("qits-201", "claude-opus-5-5", 2, 100, 10, 5, 1000, t.plusSeconds(7200)),
         LedgerRows.activity("WORKSPACE", "ws-agent-201", "BUSY", t.plusSeconds(3600)),
         LedgerRows.activity("WORKSPACE", "ws-agent-201", "IDLE", t.plusSeconds(3 * 3600)),

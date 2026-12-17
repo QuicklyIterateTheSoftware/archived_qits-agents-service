@@ -6,7 +6,6 @@ import eu.wohlben.qits.agents.service.events.AgentHarnessExited;
 import eu.wohlben.qits.agents.service.events.AgentPlaced;
 import eu.wohlben.qits.agents.service.events.AgentUsageRecorded;
 import eu.wohlben.qits.agents.service.events.AgentWaitClosed;
-import eu.wohlben.qits.agents.service.events.BuildStatusChanged;
 import eu.wohlben.qits.agents.service.events.EntityAssigned;
 import eu.wohlben.qits.agents.service.events.EntityBlockChanged;
 import eu.wohlben.qits.agents.service.events.EntityCommented;
@@ -16,6 +15,7 @@ import eu.wohlben.qits.agents.service.events.ProjectAgentChanged;
 import eu.wohlben.qits.agents.service.events.ProjectAgentWaitClosed;
 import eu.wohlben.qits.agents.service.events.ProjectAgentWaitNotice;
 import eu.wohlben.qits.agents.service.events.ReleaseRequestStateChanged;
+import eu.wohlben.qits.agents.service.events.ReleaseRequestStepChanged;
 import eu.wohlben.qits.agents.service.idp.IdpTokensApi;
 import eu.wohlben.qits.agents.service.projects.ProjectsApi;
 import eu.wohlben.qits.eventstream.control.EventEnvelope;
@@ -71,7 +71,7 @@ import io.quarkus.runtime.annotations.RegisterForReflection;
       EntityTransitioned.Entity.class,
       EntityBlockChanged.class,
       ReleaseRequestStateChanged.class,
-      BuildStatusChanged.class,
+      ReleaseRequestStepChanged.class,
       AgentPlaced.class,
       AgentActivityChanged.class,
       AgentHarnessExited.class,

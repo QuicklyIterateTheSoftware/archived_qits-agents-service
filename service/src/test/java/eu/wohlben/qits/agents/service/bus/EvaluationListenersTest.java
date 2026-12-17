@@ -14,7 +14,7 @@ import eu.wohlben.qits.agents.service.entity.EvalExit;
 import eu.wohlben.qits.agents.service.entity.EvalItem;
 import eu.wohlben.qits.agents.service.entity.EvalRequest;
 import eu.wohlben.qits.agents.service.entity.EvalRequestState;
-import eu.wohlben.qits.agents.service.entity.EvalRun;
+import eu.wohlben.qits.agents.service.entity.EvalStep;
 import eu.wohlben.qits.agents.service.entity.EvalTransition;
 import eu.wohlben.qits.agents.service.entity.EvalUsage;
 import eu.wohlben.qits.agents.service.entity.EvalWait;
@@ -70,7 +70,7 @@ class EvaluationListenersTest {
 
   @Inject EvalRequestsListener requests;
 
-  @Inject EvalBuildsListener builds;
+  @Inject EvalStepsListener steps;
 
   @Inject EvalPlacementsListener placements;
 
@@ -180,12 +180,12 @@ class EvaluationListenersTest {
   @Test
   void everyConsumptionReplaysFromTheEpochUnderItsOwnId() {
     List<QitsDurableEventListener> all =
-        List.of(transitions, assignments, blocks, requests, builds, placements, activity, exits,
+        List.of(transitions, assignments, blocks, requests, steps, placements, activity, exits,
             waits, usage, projectAgents);
     assertTrue(all.stream().allMatch(QitsDurableEventListener::replayFromEpoch));
     assertEquals(
         List.of(
-            "eval-transitions", "eval-assignments", "eval-blocks", "eval-requests", "eval-builds",
+            "eval-transitions", "eval-assignments", "eval-blocks", "eval-requests", "eval-steps",
             "eval-placements", "eval-activity", "eval-exits", "eval-waits", "eval-usage",
             "eval-project-agents"),
         all.stream().map(QitsDurableEventListener::consumerId).toList());
@@ -304,29 +304,68 @@ class EvaluationListenersTest {
     assertEquals(AT.plusSeconds(60), states.get(1).at, "the first entry");
   }
 
-  static EventFrame build(String status, Instant envelope) {
-    // occurredAt rides the envelope only, as qits-ci may send it.
+  static EventFrame step(long stepRunId, String state, Instant envelope) {
+    // changedAt left out: the envelope's occurredAt is the time.
     return frame(
-        "BuildStatusChanged",
+        "ReleaseRequestStepChanged",
         envelope,
         payload(
-            "runId", "run-7",
+            "stepRunId", stepRunId,
             "projectId", Fixtures.PROJECT_ID.toString(),
             "releaseRequestId", "rr-7",
-            "status", status));
+            "releaseRequestQualifiedId", "qages-rr-7",
+            "worktreeId", 8251,
+            "generation", 2,
+            "phase", "build",
+            "step", "build and test",
+            "attempt", 1,
+            "state", state));
   }
 
   @Test
-  void aRunKeepsItsFirstEventAndItsTerminalOne() {
-    builds.onFrame(build("RUNNING", AT.plusSeconds(10)));
-    builds.onFrame(build("QUEUED", AT));
-    builds.onFrame(build("FAILED", AT.plusSeconds(300)));
+  void aStepKeepsItsFirstEventItsFinalOneAndItsBuildAttempt() {
+    steps.onFrame(step(108974, "RUNNING", AT.plusSeconds(10)));
+    steps.onFrame(step(108974, "QUEUED", AT));
+    steps.onFrame(step(108974, "FAILED", AT.plusSeconds(300)));
+    steps.onFrame(step(108974, "ENDING", AT.plusSeconds(200))); // late, and not final
 
-    EvalRun run = rows(EvalRun.class).get(0);
-    assertEquals(AT, run.firstAt);
-    assertEquals(AT.plusSeconds(300), run.terminalAt);
-    assertEquals("FAILED", run.terminalStatus);
-    assertEquals("rr-7", run.requestId);
+    EvalStep row = rows(EvalStep.class).get(0);
+    assertEquals(108974L, row.stepRunId);
+    assertEquals(AT, row.firstAt);
+    assertEquals(AT.plusSeconds(300), row.terminalAt);
+    assertEquals("FAILED", row.terminalStatus);
+    assertEquals("rr-7", row.requestId);
+    assertEquals("8251/2", row.runKey);
+  }
+
+  @Test
+  void aStepRerunKeepsItsLaterEnd() {
+    steps.onFrame(step(108974, "FAILED", AT));
+    steps.onFrame(step(108974, "SUCCEEDED", AT.plusSeconds(60)));
+    steps.onFrame(step(108974, "FAILED", AT.plusSeconds(30))); // redelivered, older
+
+    EvalStep row = rows(EvalStep.class).get(0);
+    assertEquals(AT.plusSeconds(60), row.terminalAt);
+    assertEquals("SUCCEEDED", row.terminalStatus);
+  }
+
+  @Test
+  void aStepWithNoWorktreeIsAnAttemptOfItsOwn() {
+    steps.onFrame(
+        frame(
+            "ReleaseRequestStepChanged",
+            AT,
+            payload("stepRunId", 5, "releaseRequestId", "rr-7", "state", "SKIPPED")));
+    EvalStep row = rows(EvalStep.class).get(0);
+    assertEquals("step/5", row.runKey);
+    assertEquals("SKIPPED", row.terminalStatus);
+  }
+
+  @Test
+  void aStepBeforeTheWindowOrWithoutAnIdIsNotWritten() {
+    steps.onFrame(step(108974, "SUCCEEDED", BEFORE));
+    steps.onFrame(frame("ReleaseRequestStepChanged", AT, payload("state", "SUCCEEDED")));
+    assertEquals(List.of(), rows(EvalStep.class));
   }
 
   @Test
@@ -483,7 +522,7 @@ class EvaluationListenersTest {
           ProjectForms.naming(transitioned("TICKET", "IMPLEMENTING", "READY_FOR_DEV", AT), project));
       assignments.onFrame(ProjectForms.naming(assigned("developer", AT), project));
       requests.onFrame(ProjectForms.naming(request("OPEN", AT, List.of("ticket/qits-2565")), project));
-      builds.onFrame(ProjectForms.naming(build("QUEUED", AT), project));
+      steps.onFrame(ProjectForms.naming(step(108974, "QUEUED", AT), project));
       activity.onFrame(ProjectForms.naming(busy(AT), project));
       usage.onFrame(ProjectForms.naming(used(AT), project));
       projectAgents.onFrame(ProjectForms.naming(projectAgentChanged("BUSY", AT), project));
@@ -494,7 +533,7 @@ class EvaluationListenersTest {
       assertEquals(AT, item.agentTakenAt, "EntityAssigned naming " + project + " is the agent's take");
       assertEquals("developer", item.agentName, project);
       assertEquals(Fixtures.PROJECT_ID, rows(EvalRequest.class).get(0).projectId, project);
-      assertEquals(Fixtures.PROJECT_ID, rows(EvalRun.class).get(0).projectId, project);
+      assertEquals(Fixtures.PROJECT_ID, rows(EvalStep.class).get(0).projectId, project);
       List<EvalActivity> states =
           rows(EvalActivity.class).stream().sorted(Comparator.comparing(a -> a.model)).toList();
       assertEquals(List.of("PROJECT_AGENT", "WORKSPACE"), states.stream().map(a -> a.model).toList());
@@ -509,24 +548,24 @@ class EvaluationListenersTest {
     UUID elsewhere = UUID.randomUUID();
     StubDirectory directory = Fixtures.directory(new StubDirectory().with(slug, elsewhere));
     directory.down = true;
-    EventFrame frame = ProjectForms.naming(build("QUEUED", AT), slug);
+    EventFrame frame = ProjectForms.naming(step(108974, "QUEUED", AT), slug);
 
     assertThrows(
         ProjectDirectory.Unavailable.class,
-        () -> builds.onFrame(frame),
+        () -> steps.onFrame(frame),
         "qits-projects down: the event stays owed, offered again");
-    assertEquals(List.of(), rows(EvalRun.class));
+    assertEquals(List.of(), rows(EvalStep.class));
 
     directory.down = false;
-    builds.onFrame(frame); // offered again
-    assertEquals(elsewhere, rows(EvalRun.class).get(0).projectId);
+    steps.onFrame(frame); // offered again
+    assertEquals(elsewhere, rows(EvalStep.class).get(0).projectId);
   }
 
   @Test
   void aSlugNeitherKnowsStoresNoProjectButKeepsTheRow() {
     Fixtures.directory(new StubDirectory());
-    builds.onFrame(ProjectForms.naming(build("QUEUED", AT), "nobody-knows-me"));
-    assertNull(rows(EvalRun.class).get(0).projectId);
+    steps.onFrame(ProjectForms.naming(step(108974, "QUEUED", AT), "nobody-knows-me"));
+    assertNull(rows(EvalStep.class).get(0).projectId);
   }
 
   /** As qits-eventstream really calls a listener: inside its claiming transaction (see AGENTS.md). */

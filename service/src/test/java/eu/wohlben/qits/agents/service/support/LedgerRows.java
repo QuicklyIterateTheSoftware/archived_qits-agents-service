@@ -8,6 +8,7 @@ import eu.wohlben.qits.agents.service.entity.EvalItem;
 import eu.wohlben.qits.agents.service.entity.EvalRequest;
 import eu.wohlben.qits.agents.service.entity.EvalRequestState;
 import eu.wohlben.qits.agents.service.entity.EvalRun;
+import eu.wohlben.qits.agents.service.entity.EvalStep;
 import eu.wohlben.qits.agents.service.entity.EvalTransition;
 import eu.wohlben.qits.agents.service.entity.EvalUsage;
 import eu.wohlben.qits.agents.service.entity.EvalUsageMessage;
@@ -84,6 +85,19 @@ public final class LedgerRows {
     row.runId = runId;
     row.projectId = Fixtures.PROJECT_ID;
     row.requestId = requestId;
+    row.firstAt = first;
+    row.terminalAt = terminal;
+    row.terminalStatus = status;
+    return row;
+  }
+
+  public static EvalStep step(
+      long stepRunId, String requestId, String runKey, Instant first, Instant terminal, String status) {
+    EvalStep row = new EvalStep();
+    row.stepRunId = stepRunId;
+    row.projectId = Fixtures.PROJECT_ID;
+    row.requestId = requestId;
+    row.runKey = runKey;
     row.firstAt = first;
     row.terminalAt = terminal;
     row.terminalStatus = status;

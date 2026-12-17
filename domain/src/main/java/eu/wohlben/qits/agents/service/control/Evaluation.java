@@ -11,6 +11,7 @@ import eu.wohlben.qits.agents.service.entity.EvalItem;
 import eu.wohlben.qits.agents.service.entity.EvalRequest;
 import eu.wohlben.qits.agents.service.entity.EvalRequestState;
 import eu.wohlben.qits.agents.service.entity.EvalRun;
+import eu.wohlben.qits.agents.service.entity.EvalStep;
 import eu.wohlben.qits.agents.service.entity.EvalTransition;
 import eu.wohlben.qits.agents.service.entity.EvalUsage;
 import eu.wohlben.qits.agents.service.entity.EvalUsageMessage;
@@ -22,12 +23,14 @@ import jakarta.transaction.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -225,7 +228,11 @@ public class Evaluation {
             requestIds.isEmpty()
                 ? List.of()
                 : EvalRequestState.list("requestId in ?1", requestIds),
-            requestIds.isEmpty() ? List.of() : EvalRun.list("requestId in ?1", requestIds),
+            requestIds.isEmpty()
+                ? List.of()
+                : concat(
+                    EvalRun.list("requestId in ?1", requestIds),
+                    stepRuns(EvalStep.list("requestId in ?1", requestIds))),
             EvalActivity.list("projectId", project.id()),
             workIds.isEmpty() ? List.of() : EvalExit.list("workId in ?1", workIds),
             workIds.isEmpty() ? List.of() : EvalWait.list("workId in ?1", workIds),
@@ -236,7 +243,57 @@ public class Evaluation {
     return compute(project.slug(), rows, since, until, Instant.now());
   }
 
+  private static <T> List<T> concat(List<? extends T> a, List<? extends T> b) {
+    List<T> all = new ArrayList<>(a);
+    all.addAll(b);
+    return all;
+  }
+
   // --- the derivation --------------------------------------------------------------------------
+
+  /**
+   * The CI runs the release steps make (qits-4063): the steps of one request with one {@code
+   * runKey} (a worktree at one generation) are one build attempt, read as one run. It starts at its
+   * first step's first event and ends when every step has ended, at the last end; it is SUCCESS when
+   * every step SUCCEEDED or was SKIPPED, else the state of the first step that ended otherwise. An
+   * attempt whose steps were all SKIPPED ran nothing and is no run.
+   */
+  static List<EvalRun> stepRuns(List<EvalStep> steps) {
+    Map<List<String>, List<EvalStep>> attempts = new LinkedHashMap<>();
+    for (EvalStep step : steps) {
+      attempts
+          .computeIfAbsent(Arrays.asList(step.requestId, step.runKey), k -> new ArrayList<>())
+          .add(step);
+    }
+    List<EvalRun> runs = new ArrayList<>();
+    for (List<EvalStep> attempt : attempts.values()) {
+      if (attempt.stream().allMatch(st -> "SKIPPED".equals(st.terminalStatus))) {
+        continue;
+      }
+      EvalStep any = attempt.get(0);
+      EvalRun run = new EvalRun();
+      run.runId = any.requestId + "/" + any.runKey;
+      run.projectId =
+          attempt.stream().map(st -> st.projectId).filter(Objects::nonNull).findFirst().orElse(null);
+      run.requestId = any.requestId;
+      run.firstAt = attempt.stream().map(st -> st.firstAt).min(Comparator.naturalOrder()).orElseThrow();
+      if (attempt.stream().allMatch(st -> st.terminalAt != null)) {
+        run.terminalAt =
+            attempt.stream().map(st -> st.terminalAt).max(Comparator.naturalOrder()).orElseThrow();
+        run.terminalStatus =
+            attempt.stream()
+                .filter(st -> !SUCCEEDED_STEP.contains(st.terminalStatus))
+                .min(Comparator.comparing((EvalStep st) -> st.terminalAt))
+                .map(st -> st.terminalStatus)
+                .orElse("SUCCESS");
+      }
+      runs.add(run);
+    }
+    return runs;
+  }
+
+  /** The final step states that leave a build attempt green. */
+  static final Set<String> SUCCEEDED_STEP = Set.of("SUCCEEDED", "SKIPPED");
 
   /** One item's facts, attributed. */
   private record Item(
@@ -390,7 +447,7 @@ public class Evaluation {
     Set<String> listed =
         items.stream()
             .map(i -> i.row().qualifiedId)
-            .filter(java.util.Objects::nonNull)
+            .filter(Objects::nonNull)
             .collect(Collectors.toSet());
     List<ModelFigures> models = new ArrayList<>();
     for (String model : List.of(WORKSPACE, PROJECT_AGENT)) {
