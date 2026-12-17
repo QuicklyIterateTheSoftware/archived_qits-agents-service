@@ -7,7 +7,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-system-service",
+            "app": "qits-system-goservice",
             "operationId": "createLease"
           },
           "qits-trigger": {
@@ -126,7 +126,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-system-service",
+            "app": "qits-system-goservice",
             "operationId": "listLeases"
           },
           "qits-trigger": {
@@ -245,7 +245,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-system-service",
+            "app": "qits-system-goservice",
             "operationId": "endLease"
           },
           "qits-trigger": {
@@ -347,7 +347,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-system-service",
+            "app": "qits-system-goservice",
             "operationId": "getLease"
           },
           "qits-trigger": {
@@ -479,7 +479,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-system-service",
+            "app": "qits-system-goservice",
             "operationId": "purgeWorkVolume"
           },
           "qits-trigger": {
@@ -582,7 +582,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-system-service",
+            "app": "qits-system-goservice",
             "operationId": "replaceLeaseSpec"
           },
           "qits-trigger": {
@@ -707,6 +707,6 @@
     "plugins": []
   },
   "provider": {
-    "name": "qits-system-service"
+    "name": "qits-system-goservice"
   }
 }

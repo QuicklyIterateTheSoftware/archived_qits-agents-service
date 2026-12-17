@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 /**
- * <b>What this service asks qits-system-service, as the AGENT tenant, and why</b> (qits-2519): the
+ * <b>What this service asks qits-system-goservice, as the AGENT tenant, and why</b> (qits-2519): the
  * runtime's lease calls, driven through the real {@link SystemLeasesClient} over the real generated
  * {@link SystemLeasesApi} client against a pact mock server, with the state's {@code authorization}
  * as the bearer (qits-system names the tenant by the bearer's client id, {@code qits-agents}).
@@ -43,14 +43,14 @@ import org.junit.jupiter.api.Test;
  *       AgentMigrations}); {@code getLease}'s {@code targetId} is where a move starts from.
  * </ul>
  *
- * <p>The pact is {@code pacts/qits-agents-service_qits-system-service.json}; {@code
+ * <p>The pact is {@code pacts/qits-agents-service_qits-system-goservice.json}; {@code
  * -Dgolden.update=true} rewrites it. {@code @QuarkusTest} because the reactive REST client is built
  * only inside a running application.
  */
 @QuarkusTest
 class SystemPactTest {
 
-  static final GoldenMasters SYSTEM = GoldenMasters.of("qits-system-service", "qits-system");
+  static final GoldenMasters SYSTEM = GoldenMasters.of("qits-system-goservice", "qits-system");
 
   static final String QUEUED = "a queued agent lease";
 

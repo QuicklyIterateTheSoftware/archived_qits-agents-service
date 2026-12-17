@@ -192,7 +192,7 @@
         </dependency>
         <dependency>
             <!-- What qits-system answers the AGENT tenant's lease calls (SystemPactTest). -->
-            <groupId>${project.groupId}</groupId>
+            <groupId>eu.wohlben.qits</groupId>
             <artifactId>qits-system-golden-masters</artifactId>
             <scope>test</scope>
         </dependency>

@@ -103,7 +103,7 @@ Every one of these compares by default and fails with a diff; `-Dgolden.update=t
 | `golden-masters/**` | `contracts/GoldenMasterRecordingTest` |
 | `pacts/*_qits-idp-service.json` | `contracts/consumer/IdpPactTest` (rows run by `IdpTokenMintPactTest`, `IdpTokensPactTest`) |
 | `pacts/*_qits-projects-goservice.json` | `contracts/consumer/ProjectsPactTest` |
-| `pacts/*_qits-system-service.json` | `contracts/consumer/SystemPactTest` (`purgeWorkVolume` needs qits-system golden masters carrying `an unused agent work volume`, qits-3212) |
+| `pacts/*_qits-system-goservice.json` | `contracts/consumer/SystemPactTest` (`purgeWorkVolume` needs qits-system golden masters carrying `an unused agent work volume`, qits-3212) |
 | `pacts/*_qits-events-service.json` | `EventstreamPactTest` |
 | `docs/database/agents.md` | `qits database diagram` (below) |
 

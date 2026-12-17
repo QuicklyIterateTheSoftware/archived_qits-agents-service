@@ -23,7 +23,7 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 /**
  * qits-system's lease doors, as this service — the {@code AGENT} tenant, by its {@code qits} client
  * id {@code qits-agents} — asks them (qits-2519). Each method is named after the operation it calls
- * and is a row of {@code pacts/qits-agents-service_qits-system-service.json} ({@code
+ * and is a row of {@code pacts/qits-agents-service_qits-system-goservice.json} ({@code
  * contracts/consumer/SystemPactTest}). The bearer is this service's own ({@code
  * projects/ServiceBearer}: {@code qits:system}, audience {@code qits-platform}).
  *
