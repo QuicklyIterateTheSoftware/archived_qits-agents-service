@@ -6,7 +6,7 @@
     <parent>
         <groupId>eu.wohlben.qits</groupId>
         <artifactId>qits-agents</artifactId>
-        <version>2026.1218.14803</version>
+        <version>2026.1218.21321</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <!-- The domain: agent, agent_claim and agent_turn, their Flyway lineage, the roster files
