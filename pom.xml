@@ -54,18 +54,18 @@
         <qits.id-core.version>2026.1130.221817</qits.id-core.version>
         <qits.arch-rules.version>2026.1130.202517</qits.arch-rules.version>
         <!-- Machine identity: the rollout gate every sibling shares. -->
-        <qits.auth-core.version>2026.1219.135701</qits.auth-core.version>
+        <qits.auth-core.version>2026.1219.153740</qits.auth-core.version>
         <!-- Caller stamping on inbound and outbound HTTP. -->
-        <qits.http-core.version>2026.1219.135701</qits.http-core.version>
+        <qits.http-core.version>2026.1219.153740</qits.http-core.version>
         <!-- OTLP export to qits-observability through the edge, with the `qits` client's bearer. -->
         <qits.telemetry-core.version>2026.1210.75731</qits.telemetry-core.version>
         <!-- The platform CA's anchor bundle (qits-2636): TrustAnchors.envEntry() gives the PEM for
              QITS_TRUST_ANCHORS on an agent's container, polled with the `qits` client's bearer like
              qits-telemetry-core. First adoption (qits-2632): no maintenance bump adds it. -->
-        <qits.trust-core.version>2026.1219.135701</qits.trust-core.version>
+        <qits.trust-core.version>2026.1219.153740</qits.trust-core.version>
         <!-- The event bus client: ProjectAgentChanged is published through it. qits-eventstream-
              contracts, its pact kit, always rides the same version. -->
-        <qits.eventstream.version>2026.1216.94118</qits.eventstream.version>
+        <qits.eventstream.version>2026.1219.160854</qits.eventstream.version>
         <!-- The user-story framework and the recording service mocks (test scope): the userflow
              catalogue (stories/**IT) boots the PACKAGED service against idp.MockIdp and emits its
              documentation under service/target/userstories/, which the java-service release recipe
@@ -74,7 +74,7 @@
         <qits.service-mock.version>2026.1130.221817</qits.service-mock.version>
         <!-- The consumer pacts against qits-idp-service and qits-projects-goservice (test scope): the
              shared golden-master reader and what each provider answers in each provider state. -->
-        <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
+        <qits.pact-consumer.version>2026.1219.153740</qits.pact-consumer.version>
         <qits.idp-golden-masters.version>2026.1218.200539</qits.idp-golden-masters.version>
         <qits.projects-goservice-golden-masters.version>2026.1219.134936</qits.projects-goservice-golden-masters.version>
         <!-- qits-system's lease doors, as the AGENT tenant asks them (runtime/SystemLeasesClient,
@@ -100,7 +100,7 @@
         <!-- qits-certificates-client (qits-3258): the public certificate held in memory, fetched
              from qits-certificates and served per handshake, so a new one needs no restart. Test
              scope: qits-certificates' golden masters, which its consumer pact is built from. -->
-        <qits.certificates-client.version>2026.1216.112301</qits.certificates-client.version>
+        <qits.certificates-client.version>2026.1219.155048</qits.certificates-client.version>
         <qits.certificates-golden-masters.version>2026.1218.144305</qits.certificates-golden-masters.version>
     </properties>
 
